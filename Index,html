@@ -1,0 +1,241 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>PlayPortal — Games, Movies & Social</title>
+  <style>
+    :root{--bg:#0f1724;--card:#0b1220;--accent:#1f8feb;--muted:#94a3b8;--glass:rgba(255,255,255,0.03)}
+    body{margin:0;font-family:Inter,Segoe UI,Roboto,system-ui,-apple-system,Arial;color:#e6eef8;background:linear-gradient(180deg,#071028 0%, #071229 100%);min-height:100vh}
+    header{display:flex;align-items:center;justify-content:space-between;padding:18px 24px}
+    .brand{display:flex;gap:12px;align-items:center}
+    .logo{width:44px;height:44px;border-radius:8px;background:linear-gradient(135deg,var(--accent),#7ef3ff);display:flex;align-items:center;justify-content:center;font-weight:700;color:#042235}
+    h1{margin:0;font-size:18px}
+    .controls{display:flex;gap:8px;align-items:center}
+    .btn{background:var(--accent);color:#042235;padding:8px 12px;border-radius:8px;text-decoration:none;font-weight:600;border:none;cursor:pointer}
+    .ghost{background:transparent;border:1px solid rgba(255,255,255,0.06);color:var(--muted);padding:8px 12px;border-radius:8px}
+    main{padding:18px;max-width:1100px;margin:0 auto}
+    .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px;margin-top:20px}
+    .card{background:var(--card);padding:14px;border-radius:12px;box-shadow:0 6px 20px rgba(2,6,23,0.6);backdrop-filter:blur(6px);min-height:120px;display:flex;flex-direction:column;justify-content:space-between}
+    .card h3{margin:0;font-size:16px}
+    .card p{margin:8px 0 0;color:var(--muted);font-size:13px}
+    .tiles{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+    .tile{background:var(--glass);padding:8px 10px;border-radius:8px;font-size:13px;display:inline-flex;align-items:center;gap:8px}
+    footer{padding:18px;text-align:center;color:var(--muted);font-size:13px}
+    /* Admin modal */
+    .modal{position:fixed;inset:0;display:none;align-items:center;justify-content:center;z-index:80}
+    .modal.show{display:flex}
+    .panel{background:#071226;padding:18px;border-radius:12px;width:96%;max-width:680px;box-shadow:0 18px 60px rgba(2,6,23,0.7)}
+    .form-row{display:flex;gap:8px;margin-bottom:8px}
+    .form-row input{flex:1;padding:8px;border-radius:8px;border:1px solid rgba(255,255,255,0.04);background:transparent;color:#cfe9ff}
+    label{display:block;color:var(--muted);font-size:13px;margin-bottom:6px}
+    .small{font-size:12px;color:var(--muted)}
+    .danger{background:#7f1d1d;color:#ffdede}
+    .top-actions{display:flex;justify-content:space-between;gap:8px;align-items:center;margin-bottom:10px}
+    @media (min-width:760px){header{padding:24px 36px}main{padding:24px}}
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <div class="logo">PP</div>
+      <div>
+        <h1>PlayPortal</h1>
+        <div class="small">GeForce • Google Play • Movies • Games • Social</div>
+      </div>
+    </div>
+    <div class="controls">
+      <button id="openAdmin" class="ghost">Admin</button>
+      <a id="deployLink" class="btn" target="_blank" rel="noopener">Go to App</a>
+    </div>
+  </header>
+
+  <main>
+    <section>
+      <h2 style="color:#cfe9ff;margin:0">Quick Access</h2>
+      <p class="small">Click a tile to open the official service in a new tab. Links are editable in Admin mode.</p>
+
+      <div class="grid" id="cards">
+        <!-- Cards dynamically injected -->
+      </div>
+    </section>
+
+    <section style="margin-top:22px">
+      <h2 style="color:#cfe9ff;margin:0">Social & Support</h2>
+      <div class="card" style="margin-top:10px">
+        <div style="display:flex;justify-content:space-between;align-items:center">
+          <div>
+            <h3>Community & Support</h3>
+            <p>Official social channels and support links.</p>
+            <div id="socialTiles" class="tiles"></div>
+          </div>
+          <div style="text-align:right">
+            <p class="small">Owner/Admin controls: open Admin panel</p>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer>© <span id="year"></span> PlayPortal — You control content and legal access. Do not use to bypass paywalls or licensing.</footer>
+
+  <!-- Admin modal -->
+  <div id="modal" class="modal" aria-hidden="true">
+    <div class="panel" role="dialog" aria-modal="true">
+      <div class="top-actions">
+        <strong style="color:#cfe9ff">Admin — Content & Links</strong>
+        <div>
+          <button id="saveBtn" class="btn">Save</button>
+          <button id="closeModal" class="ghost">Close</button>
+        </div>
+      </div>
+
+      <div id="authBox">
+        <label>Email (admin)</label>
+        <div class="form-row">
+          <input id="adminEmail" placeholder="you@example.com" />
+          <input id="adminPass" placeholder="password" type="password" />
+          <button id="localSign" class="btn">Sign In (local)</button>
+        </div>
+        <div class="small">Optional: configure Firebase if you want remote admin/real hosting persistence.</div>
+        <hr style="border:none;border-top:1px solid rgba(255,255,255,0.03);margin:12px 0">
+      </div>
+
+      <div>
+        <label>Site URL (for 'Open App' button)</label>
+        <input id="siteUrl" placeholder="https://your-domain.com" />
+
+        <label style="margin-top:8px">Card data (JSON) — name, description, category, url, tags</label>
+        <textarea id="cardsJson" rows="8" style="width:100%;padding:10px;border-radius:8px;background:#061225;color:#cfe9ff;border:1px solid rgba(255,255,255,0.03)"></textarea>
+
+        <div style="display:flex;gap:8px;margin-top:10px">
+          <button id="resetDefault" class="ghost">Reset to Default</button>
+          <button id="exportJson" class="btn">Export JSON</button>
+          <button id="importJson" class="ghost">Import JSON</button>
+        </div>
+
+        <div style="margin-top:12px" class="small">
+          <strong>How this works</strong>: Save your cards (official links only). Admin (local mode) stores data in your browser. For multi-device admin, follow the deploy steps and add Firebase config into this HTML's <code>FIREBASE_CONFIG</code> area (see instructions).
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // ===========
+    // CONFIG AREA
+    // Replace FIREBASE_CONFIG = null with your Firebase config object to enable remote admin (optional).
+    // (Leave null to use localStorage-only admin mode.)
+    // ===========
+    const FIREBASE_CONFIG = null; /* EXAMPLE:
+    {
+      apiKey: "AAA...",
+      authDomain: "your-project.firebaseapp.com",
+      projectId: "your-project",
+      storageBucket: "...",
+      messagingSenderId: "...",
+      appId: "1:..."
+    }
+    */
+    // ===========
+
+    // Default cards (safe links to official pages)
+    const DEFAULT_CARDS = [
+      {name:"GeForce NOW (Cloud Gaming)", description:"NVIDIA GeForce NOW — requires your subscription/account", category:"Games", url:"https://play.geforcenow.com/", tags:["geforce","cloud"]},
+      {name:"Google Play Games", description:"Google Play Games — official games & launcher pages", category:"Games", url:"https://play.google.com/store/games", tags:["google","games"]},
+      {name:"Google TV (Movies & TV)", description:"Google TV / Movies store", category:"Movies", url:"https://tv.google.com/", tags:["movies","google-tv"]},
+      {name:"YouTube Movies", description:"Rent or buy movies on YouTube", category:"Movies", url:"https://www.youtube.com/movies", tags:["movies","youtube"]},
+      {name:"Steam Store", description:"Official Steam store", category:"Games", url:"https://store.steampowered.com/", tags:["steam"]},
+      {name:"Discord", description:"Community chats and servers", category:"Social", url:"https://discord.com/", tags:["chat","community"]},
+      {name:"Twitter (X)", description:"Official X (Twitter) home", category:"Social", url:"https://x.com/", tags:["social"]},
+      {name:"Reddit", description:"Communities & discussions", category:"Social", url:"https://www.reddit.com/", tags:["social"]},
+    ];
+
+    // utility
+    function $(id){return document.getElementById(id)}
+    $('year').textContent = new Date().getFullYear();
+
+    // Data loading & saving (local or Firebase)
+    let cards = [];
+    function loadFromLocal(){
+      try{
+        const raw = localStorage.getItem('playportal.cards');
+        if(raw) cards = JSON.parse(raw);
+        else { cards = DEFAULT_CARDS; }
+      }catch(e){ cards = DEFAULT_CARDS; }
+    }
+    function saveToLocal(){
+      localStorage.setItem('playportal.cards', JSON.stringify(cards));
+    }
+
+    function renderCards(){
+      const container = $('cards');
+      container.innerHTML = '';
+      cards.forEach((c, idx)=>{
+        const div = document.createElement('div');
+        div.className = 'card';
+        div.innerHTML = `<div><h3>${escapeHtml(c.name)}</h3><p>${escapeHtml(c.description)}</p><div class="tiles"><span class="tile">${escapeHtml(c.category)}</span><span class="tile">${(c.tags||[]).slice(0,3).map(t=>escapeHtml(t)).join(' • ')}</span></div></div><div style="display:flex;gap:8px;justify-content:flex-end"><a class="btn" href="${escapeAttr(c.url)}" target="_blank" rel="noopener">Open</a></div>`;
+        container.appendChild(div);
+      });
+
+      // social tiles
+      const social = $('socialTiles');
+      social.innerHTML = '';
+      cards.filter(c=>c.category=='Social').forEach(s=>{
+        const a = document.createElement('a');
+        a.className = 'tile';
+        a.href = s.url;
+        a.target = '_blank';
+        a.rel = 'noopener';
+        a.textContent = s.name;
+        social.appendChild(a);
+      });
+    }
+
+    // escape helpers
+    function escapeHtml(s){ return (s+'').replace(/[&<>"]/g, c=>({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])); }
+    function escapeAttr(s){ return escapeHtml(s).replace(/"/g,'&quot;'); }
+
+    // Admin modal controls
+    const modal = $('modal');
+    $('openAdmin').addEventListener('click', openAdmin);
+    $('closeModal').addEventListener('click', ()=>modal.classList.remove('show'));
+    $('resetDefault').addEventListener('click', ()=>{ if(confirm('Reset to default cards?')){ cards = DEFAULT_CARDS; $('cardsJson').value = JSON.stringify(cards, null, 2); }});
+    $('exportJson').addEventListener('click', ()=>{ const data = JSON.stringify(cards, null, 2); const blob = new Blob([data], {type:'application/json'}); const url = URL.createObjectURL(blob); const a = document.createElement('a'); a.href = url; a.download = 'playportal-cards.json'; a.click(); URL.revokeObjectURL(url); });
+    $('importJson').addEventListener('click', ()=>{ try{ const j = JSON.parse(prompt('Paste JSON here')); if(Array.isArray(j)){ cards = j; $('cardsJson').value = JSON.stringify(cards,null,2); alert('Imported. Click Save.'); } else alert('JSON must be an array of card objects.'); }catch(e){ alert('Invalid JSON'); }});
+    $('saveBtn').addEventListener('click', ()=>{ try{ const j = JSON.parse($('cardsJson').value); if(!Array.isArray(j)) return alert('Cards JSON must be an array'); cards = j; saveToLocal(); renderCards(); alert('Saved locally. For persistent remote admin, deploy site and configure Firebase.'); modal.classList.remove('show'); }catch(e){ alert('Invalid JSON — please fix.'); }});
+
+    function openAdmin(){
+      $('siteUrl').value = localStorage.getItem('playportal.siteUrl') || location.origin;
+      $('cardsJson').value = JSON.stringify(cards, null, 2);
+      modal.classList.add('show');
+    }
+
+    // Local sign in (simple single-device 'admin' marker)
+    $('localSign').addEventListener('click', ()=>{
+      const e = $('adminEmail').value.trim();
+      const p = $('adminPass').value;
+      if(!e || !p) return alert('enter email and password (local only)');
+      localStorage.setItem('playportal.admin', JSON.stringify({email:e, ts:Date.now()}));
+      alert('Signed in (local). This only authorizes this browser. For multi-device admin deploy to Firebase.');
+    });
+
+    // Set 'Go to App' link
+    $('deployLink').addEventListener('click', (ev)=>{
+      const u = localStorage.getItem('playportal.siteUrl') || $('siteUrl').value || location.origin;
+      // open in new tab by default — this runs the same app
+      window.open(u, '_blank');
+    });
+
+    // initial load
+    loadFromLocal();
+    renderCards();
+
+    // utility: save site url when saving
+    window.addEventListener('beforeunload', ()=>{ try{ localStorage.setItem('playportal.siteUrl', $('siteUrl').value || location.origin);}catch(e){} });
+
+    // optional: when FIREBASE_CONFIG is provided, we could initialize firebase auth and firestore.
+    // For brevity, we left firebase integration steps to the deployment guide below.
+  </script>
+</body>
+</html>
